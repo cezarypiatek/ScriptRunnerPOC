@@ -2146,7 +2146,7 @@ public class MainWindowViewModel : ReactiveObject
         var startTime = DateTime.Now;
         
         // Subscribe to job completion for notifications
-        job.ExecutionCompleted += async (sender, args) =>
+        job.ExecutionCompleted += async (sender, args) => 
         {
             var elapsed = DateTime.Now - startTime;
             if (_notificationService != null)

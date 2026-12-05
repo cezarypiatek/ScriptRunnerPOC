@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using MsBox.Avalonia;
 using ScriptRunner.GUI.ViewModels;
 using Splat;
@@ -11,13 +16,21 @@ namespace ScriptRunner.GUI.Views
 {
     public partial class Vault : Window
     {
+        private readonly ScrollViewer _vaultEntriesScrollViewer;
+        private readonly ItemsRepeater _vaultEntriesRepeater;
+        private VaultEntry? _latestNewEntry;
         private bool _saveCompleted;
 
         public Vault()
         {
             InitializeComponent();
-            
+
+            _vaultEntriesScrollViewer = this.FindControl<ScrollViewer>("VaultEntriesScrollViewer")
+                ?? throw new InvalidOperationException("The Vault entries scroll viewer could not be found.");
+            _vaultEntriesRepeater = this.FindControl<ItemsRepeater>("VaultEntriesRepeater")
+                ?? throw new InvalidOperationException("The Vault entries repeater could not be found.");
             DataContext = this.ViewModel = Locator.Current.GetService<VaultViewModel>()!;
+            ViewModel.Entries.CollectionChanged += ScrollToNewEntry;
             Closing += SaveBeforeClosing;
             Opened += ShowLoadError;
 #if DEBUG
@@ -37,6 +50,43 @@ namespace ScriptRunner.GUI.Views
             Close();
         }
 
+        private void ScrollToNewEntry(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action != NotifyCollectionChangedAction.Add ||
+                e.NewItems?[0] is not VaultEntry newEntry)
+            {
+                return;
+            }
+
+            _latestNewEntry = newEntry;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _vaultEntriesScrollViewer.ScrollToEnd();
+                _ = HighlightNewEntryAsync(newEntry);
+            }, DispatcherPriority.Loaded);
+        }
+
+        private async Task HighlightNewEntryAsync(VaultEntry newEntry)
+        {
+            // Let the scroll and repeater layout finish before drawing attention to the new row.
+            await Task.Delay(150);
+
+            var index = ViewModel.FilteredEntries.ToList().IndexOf(newEntry);
+            if (index < 0 || _vaultEntriesRepeater.TryGetElement(index) is not Border entryBorder)
+            {
+                return;
+            }
+
+            entryBorder.Classes.Add("newEntry");
+            if (ReferenceEquals(_latestNewEntry, newEntry))
+            {
+                entryBorder.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(textBox => textBox.Classes.Contains("vaultKeyInput"))?.Focus();
+            }
+            await Task.Delay(1700);
+            entryBorder.Classes.Remove("newEntry");
+        }
+
         private async void SaveBeforeClosing(object? sender, WindowClosingEventArgs e)
         {
             if (_saveCompleted)
@@ -51,9 +101,9 @@ namespace ScriptRunner.GUI.Views
                 Close();
                 return;
             }
-
             try
             {
+
                 if (!ViewModel.TrySaveVault(out var validationError))
                 {
                     var validationMessage = MessageBoxManager.GetMessageBoxStandard(
