@@ -163,6 +163,7 @@
                                     <TextBlock Text="Value" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="4" 
+                                         Classes="vaultSecretInput"
                                          PasswordChar="●" 
                                          Text="{Binding Secret, Mode=TwoWay}" 
                                          Watermark="Enter secret value"

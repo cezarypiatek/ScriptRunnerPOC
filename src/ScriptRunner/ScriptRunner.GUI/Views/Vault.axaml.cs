@@ -38,6 +38,12 @@ namespace ScriptRunner.GUI.Views
 #endif
         }
 
+        public Vault(string vaultKey) : this()
+        {
+            Opened += (_, _) => Dispatcher.UIThread.Post(
+                () => _ = ShowLinkedEntryAsync(vaultKey), DispatcherPriority.Loaded);
+        }
+
         public VaultViewModel ViewModel { get; set; }
 
         private void InitializeComponent()
@@ -62,11 +68,38 @@ namespace ScriptRunner.GUI.Views
             Dispatcher.UIThread.Post(() =>
             {
                 _vaultEntriesScrollViewer.ScrollToEnd();
-                _ = HighlightNewEntryAsync(newEntry);
+                _ = HighlightEntryAsync(newEntry, "vaultKeyInput");
             }, DispatcherPriority.Loaded);
         }
 
-        private async Task HighlightNewEntryAsync(VaultEntry newEntry)
+        private async Task ShowLinkedEntryAsync(string vaultKey)
+        {
+            if (ViewModel.LoadError is not null)
+                return;
+
+            var matches = ViewModel.Entries.Where(entry =>
+                string.Equals(entry.Name, vaultKey, StringComparison.Ordinal)).ToList();
+            if (matches.Count != 1)
+            {
+                var message = MessageBoxManager.GetMessageBoxStandard(
+                    "Cannot find Vault entry",
+                    matches.Count == 0 ? "The linked Vault entry could not be found." :
+                        "More than one Vault entry has this key. Resolve the duplicate keys first.",
+                    icon: MsBox.Avalonia.Enums.Icon.Warning);
+                await message.ShowWindowDialogAsync(this);
+                return;
+            }
+
+            var entry = matches[0];
+            var index = ViewModel.FilteredEntries.ToList().IndexOf(entry);
+            if (index >= 0)
+            {
+                _vaultEntriesRepeater.GetOrCreateElement(index).BringIntoView();
+                await HighlightEntryAsync(entry, "vaultSecretInput");
+            }
+        }
+
+        private async Task HighlightEntryAsync(VaultEntry newEntry, string inputClass)
         {
             // Let the scroll and repeater layout finish before drawing attention to the new row.
             await Task.Delay(150);
@@ -78,10 +111,10 @@ namespace ScriptRunner.GUI.Views
             }
 
             entryBorder.Classes.Add("newEntry");
-            if (ReferenceEquals(_latestNewEntry, newEntry))
+            if (inputClass != "vaultKeyInput" || ReferenceEquals(_latestNewEntry, newEntry))
             {
                 entryBorder.GetVisualDescendants().OfType<TextBox>()
-                    .FirstOrDefault(textBox => textBox.Classes.Contains("vaultKeyInput"))?.Focus();
+                    .FirstOrDefault(textBox => textBox.Classes.Contains(inputClass))?.Focus();
             }
             await Task.Delay(1700);
             entryBorder.Classes.Remove("newEntry");

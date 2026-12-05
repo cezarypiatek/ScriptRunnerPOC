@@ -7,6 +7,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
+using ScriptRunner.GUI.Infrastructure;
 
 namespace ScriptRunner.GUI.Views
 {
@@ -175,6 +176,25 @@ namespace ScriptRunner.GUI.Views
         private void DetachFromVault(object? sender, RoutedEventArgs e)
         {
             SetManualValue(Password);
+        }
+
+        private async void OpenLinkedVaultEntry(object? sender, RoutedEventArgs e)
+        {
+            var key = VaultKey;
+            if (string.IsNullOrWhiteSpace(key) ||
+                (this.GetVisualRoot() as Window) is not { } owner)
+            {
+                return;
+            }
+
+            var vault = new Vault(key);
+            await vault.ShowDialog(owner);
+
+            if (VaultKey == key && vault.ViewModel.LoadError is null)
+            {
+                var resolution = VaultBindingResolver.Resolve(key, vault.ViewModel.Entries.ToList());
+                SetVaultValue(key, resolution.Entry?.Secret, resolution.Entry?.ExpiresAt);
+            }
         }
 
         public event EventHandler<VaultBindingChangedEventArgs>? VaultBindingChanged;
