@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using ReactiveUI;
 using ScriptRunner.GUI.ScriptConfigs;
+using ScriptRunner.GUI.Settings;
 
 namespace ScriptRunner.GUI.ViewModels
 {
@@ -84,7 +85,8 @@ namespace ScriptRunner.GUI.ViewModels
             IReadOnlyList<ScriptConfig> allActions,
             IReadOnlyList<RecentAction> recent,
             IReadOnlyCollection<string>? favoriteActionKeys = null,
-            IEnumerable<ExecutionLogAction>? executionLog = null)
+            IEnumerable<ExecutionLogAction>? executionLog = null,
+            IReadOnlyCollection<FavoritePreset>? favoritePresets = null)
         {
             _recentActions = recent.OrderByDescending(action => action.Timestamp).ToArray();
             _executionLog = executionLog?.ToArray() ?? Array.Empty<ExecutionLogAction>();
@@ -99,7 +101,9 @@ namespace ScriptRunner.GUI.ViewModels
                 ActionName =  p.Description == "<default>"? x.Name : $"{x.Name} - {p.Description}",
                 SourceName = x.SourceName,
                 IconColor = p.Description == "<default>" ? "#3baced" : "#ff8c00",
-                IsFavorite = favoriteActionKeys?.Contains(x.FullName) == true
+                IsFavorite = p.Description == "<default>"
+                    ? favoriteActionKeys?.Contains(x.FullName) == true
+                    : favoritePresets?.Contains(new FavoritePreset(x.FullName, p.Description)) == true
             })).ToList();
 
             _availableCategories = allActions
@@ -197,11 +201,7 @@ namespace ScriptRunner.GUI.ViewModels
                 .Select(tuple =>
                 {
                     var (filteredActions, textFilter, categoryFilter) = tuple;
-                    var filteredCount = filteredActions?
-                        .Select(action => action.Config)
-                        .Distinct()
-                        .Sum(action => action.PredefinedArgumentSets?
-                            .Count(argumentSet => argumentSet.Description != "<default>") ?? 0) ?? 0;
+                    var filteredCount = filteredActions?.Count(action => action.ArgumentSet.Description != "<default>") ?? 0;
                     return IsFiltering(textFilter, categoryFilter)
                         ? $"Presets: {filteredCount}/{_presetCount}"
                         : $"Presets: {_presetCount}";

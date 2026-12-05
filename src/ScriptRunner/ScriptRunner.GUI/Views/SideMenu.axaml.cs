@@ -41,7 +41,8 @@ public partial class SideMenu : UserControl
                 viewModel.Actions ?? new List<ScriptConfig>(),
                 recent,
                 settings.FavoriteActions,
-                viewModel.ExecutionLog);
+                viewModel.ExecutionLog,
+                settings.FavoritePresets);
 
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime {MainWindow: {} mainWindow})
             {

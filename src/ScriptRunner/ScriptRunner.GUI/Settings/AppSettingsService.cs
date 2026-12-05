@@ -118,6 +118,17 @@ public class AppSettingsService
 
   
 
+    public static void SetPresetFavorite(string actionKey, string presetName, bool isFavorite)
+    {
+        UpdateSettingsBestEffort(settings =>
+        {
+            settings.FavoritePresets ??= new List<FavoritePreset>();
+            settings.FavoritePresets.RemoveAll(preset => preset.ActionKey == actionKey && preset.PresetName == presetName);
+            if (isFavorite)
+                settings.FavoritePresets.Add(new FavoritePreset(actionKey, presetName));
+        });
+    }
+
     public static void UpdateLayoutSettings(Action<LayoutSettings> updateSettings)
     {
         UpdateSettingsBestEffort(allSettings =>

@@ -117,7 +117,7 @@
                               Classes="quickFilter"
                               IsChecked="{Binding IsFavoritesFilterSelected, Mode=OneWay}"
                               Click="FavoritesFilter_Click"
-                              ToolTip.Tip="Show favorite actions">
+                              ToolTip.Tip="Show favorites">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <avalonia:Icon Value="fas fa-star"
                                        Width="14"
@@ -278,7 +278,7 @@
                                                        VerticalAlignment="Top"
                                                        Foreground="#FFD166"
                                                        IsVisible="{Binding IsFavorite}"
-                                                       ToolTip.Tip="Favorite action"/>
+                                                       ToolTip.Tip="Favorite"/>
                                     </Grid>
                                     
                                     <!-- Description -->

@@ -40,6 +40,7 @@ public class MainWindowViewModel : ReactiveObject
     public const string RecentCategoryFilter = "__recent__";
 
     private readonly HashSet<string> _favoriteActionKeys;
+    private readonly HashSet<FavoritePreset> _favoritePresets;
 
     public bool IsScriptListVisible
     {
@@ -128,6 +129,7 @@ public class MainWindowViewModel : ReactiveObject
 
     public ReactiveCommand<TaggedScriptConfig, Unit> SelectActionCommand { get; set; }
     public ReactiveCommand<Unit, Unit> ToggleFavoriteCommand { get; set; }
+    public ReactiveCommand<Unit, Unit> TogglePresetFavoriteCommand { get; set; }
 
     private readonly ParamsPanelFactory _paramsPanelFactory;
     private readonly VaultProvider _vaultProvider;
@@ -317,7 +319,27 @@ public class MainWindowViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(SelectedActionFavoriteIcon));
             this.RaisePropertyChanged(nameof(SelectedActionFavoriteColor));
             this.RaisePropertyChanged(nameof(SelectedActionFavoriteToolTip));
+            RaisePresetFavoriteChanged();
         }
+    }
+
+    public bool IsSelectedPresetFavorite => SelectedAction is { } action && SelectedArgumentSet is { } preset && IsPresetFavorite(action.FullName, preset.Description);
+    public string SelectedPresetFavoriteIcon => IsSelectedPresetFavorite ? "fas fa-star" : "far fa-star";
+    public string SelectedPresetFavoriteColor => IsSelectedPresetFavorite ? "#FFD166" : "#A0A0A0";
+    public string SelectedPresetFavoriteToolTip => IsSelectedPresetFavorite ? "Remove from favorites" : "Add to favorites";
+    private bool IsPresetFavorite(string actionKey, string presetName) => presetName == DefaultParameterSetName
+        ? _favoriteActionKeys.Contains(actionKey) : _favoritePresets.Contains(new FavoritePreset(actionKey, presetName));
+    private void RaisePresetFavoriteChanged()
+    {
+        if (SelectedAction is { } action)
+        {
+            foreach (var preset in action.PredefinedArgumentSets)
+                preset.IsFavorite = IsPresetFavorite(action.FullName, preset.Description);
+        }
+        this.RaisePropertyChanged(nameof(IsSelectedPresetFavorite));
+        this.RaisePropertyChanged(nameof(SelectedPresetFavoriteIcon));
+        this.RaisePropertyChanged(nameof(SelectedPresetFavoriteColor));
+        this.RaisePropertyChanged(nameof(SelectedPresetFavoriteToolTip));
     }
 
     public string SelectedActionFavoriteIcon => IsSelectedActionFavorite ? "fas fa-star" : "far fa-star";
@@ -387,6 +409,7 @@ public class MainWindowViewModel : ReactiveObject
         _favoriteActionKeys = new HashSet<string>(
             AppSettingsService.Load().FavoriteActions ?? Enumerable.Empty<string>(),
             StringComparer.Ordinal);
+        _favoritePresets = new HashSet<FavoritePreset>(AppSettingsService.Load().FavoritePresets ?? Enumerable.Empty<FavoritePreset>());
         this._configRepositoryUpdater = new ConfigRepositoryUpdater(new CliRepositoryClient(command =>
         {
             var tcs = new TaskCompletionSource<CliCommandOutputs>();
@@ -439,6 +462,22 @@ public class MainWindowViewModel : ReactiveObject
 
             AppSettingsService.SetActionFavorite(selectedAction.FullName, isFavorite);
             IsSelectedActionFavorite = isFavorite;
+            FavoriteActionsRevision++;
+        });
+        TogglePresetFavoriteCommand = ReactiveCommand.Create(() =>
+        {
+            if (SelectedAction is not { } action || SelectedArgumentSet is not { } preset) return;
+            if (preset.Description == DefaultParameterSetName)
+            {
+                ToggleFavoriteCommand.Execute().Subscribe();
+                return;
+            }
+            var key = new FavoritePreset(action.FullName, preset.Description);
+            var isFavorite = !_favoritePresets.Contains(key);
+            if (isFavorite) _favoritePresets.Add(key);
+            else _favoritePresets.Remove(key);
+            AppSettingsService.SetPresetFavorite(key.ActionKey, key.PresetName, isFavorite);
+            RaisePresetFavoriteChanged();
             FavoriteActionsRevision++;
         });
         _paramsPanelFactory = paramsPanelFactory;
@@ -522,7 +561,7 @@ public class MainWindowViewModel : ReactiveObject
                 IEnumerable<ScriptConfig> configs = actions;
                 if (categoryFilter == FavoritesCategoryFilter)
                 {
-                    configs = configs.Where(action => _favoriteActionKeys.Contains(action.FullName));
+                    configs = configs.Where(action => action.PredefinedArgumentSets.Any(preset => IsPresetFavorite(action.FullName, preset.Description)));
                 }
                 else if (categoryFilter == RecentCategoryFilter)
                 {
@@ -576,8 +615,8 @@ public class MainWindowViewModel : ReactiveObject
                         p.Description == "<default>" ? c.Name : $"{c.Name} - {p.Description}",
                         c,
                         p,
-                        _favoriteActionKeys.Contains(c.FullName)
-                    ));
+                        IsPresetFavorite(c.FullName, p.Description)
+                    )).Where(entry => categoryFilter != FavoritesCategoryFilter || entry.IsFavorite);
                 });
                 
                 // Apply text filter to expanded entries
@@ -665,11 +704,7 @@ public class MainWindowViewModel : ReactiveObject
             {
                 if (list == null) return 0;
                 // Count argument sets from filtered actions where Description != "<default>"
-                return list
-                    .Select(tagged => tagged.Config)
-                    .Distinct()
-                    .Sum(action => 
-                        action.PredefinedArgumentSets?.Count(argSet => argSet.Description != "<default>") ?? 0);
+                return list.Count(tagged => tagged.ArgumentSet?.Description != "<default>");
             })
             .ObserveOn(RxApp.MainThreadScheduler)
             .ToProperty(this, x => x.FilteredParameterSetCount, out _filteredParameterSetCount);
@@ -1036,6 +1071,7 @@ public class MainWindowViewModel : ReactiveObject
         set
         {
             this.RaiseAndSetIfChanged(ref _selectedArgumentSet, value);
+            RaisePresetFavoriteChanged();
             if (SelectedAction is { } selectedAction && _selectedArgumentSet is { Arguments: {}  arguments, Description: var setName})
             {
                 Dictionary<string, PasswordBoxState>? preservedPasswordStates = null;
@@ -1701,7 +1737,8 @@ public class MainWindowViewModel : ReactiveObject
         var newSet = new ArgumentSet()
         {
             Arguments = defaultOverrides,
-            Description = setName
+            Description = setName,
+            IsFavorite = IsPresetFavorite(SelectedAction.FullName, setName)
         };
         var existing = SelectedAction.PredefinedArgumentSets.FirstOrDefault(x => x.Description == setName);
         if (existing != null)

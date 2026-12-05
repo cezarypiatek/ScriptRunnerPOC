@@ -8,6 +8,7 @@ using Avalonia.ReactiveUI;
 using Avalonia.Threading;
 using ReactiveUI;
 using ScriptRunner.GUI.ScriptConfigs;
+using ScriptRunner.GUI.Settings;
 using ScriptRunner.GUI.ViewModels;
 
 namespace ScriptRunner.GUI.Views
@@ -26,14 +27,16 @@ namespace ScriptRunner.GUI.Views
             IReadOnlyList<ScriptConfig> viewModelActions,
             IReadOnlyList<RecentAction> recentActions,
             IReadOnlyCollection<string>? favoriteActionKeys = null,
-            IEnumerable<ExecutionLogAction>? executionLog = null)
+            IEnumerable<ExecutionLogAction>? executionLog = null,
+            IReadOnlyCollection<FavoritePreset>? favoritePresets = null)
         {
             InitializeComponent();
             ViewModel = new SearchBoxViewModel(
                 viewModelActions,
                 recentActions,
                 favoriteActionKeys,
-                executionLog);
+                executionLog,
+                favoritePresets);
 
             foreach (var filter in GetFilterControls())
             {

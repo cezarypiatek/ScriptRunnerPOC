@@ -1,6 +1,7 @@
 using Avalonia.Controls.Documents;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
@@ -52,8 +53,24 @@ public class TroubleshootingItem
     public TroubleShootingSeverity Severity { get; set; }
 }
 
-public class ArgumentSet
+public class ArgumentSet : INotifyPropertyChanged
 {
+    private bool _isFavorite;
+
+    [JsonIgnore]
+    public bool IsFavorite
+    {
+        get => _isFavorite;
+        set
+        {
+            if (_isFavorite == value) return;
+            _isFavorite = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsFavorite)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Description { get; set; }
     public bool FallbackToDefault { get; set; }
     public bool FallbackToExisting { get; set; }
