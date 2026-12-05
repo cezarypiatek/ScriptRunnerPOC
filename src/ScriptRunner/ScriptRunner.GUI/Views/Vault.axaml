@@ -62,6 +62,7 @@
     <Grid x:Name="MainGrid" KeyboardNavigation.TabNavigation="Local">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
             <RowDefinition Height="*"></RowDefinition>
             <RowDefinition Height="Auto"></RowDefinition>
         </Grid.RowDefinitions>
@@ -81,9 +82,32 @@
             </StackPanel>
         </Border>
 
+        <!-- Key Search -->
+        <Border Grid.Row="1"
+                Margin="20,0,20,10"
+                Background="#1E1E1E"
+                BorderBrush="#4E4E4E"
+                BorderThickness="1"
+                CornerRadius="3">
+            <Grid>
+                <TextBox Text="{Binding KeyFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Watermark="Search by key..."
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="34,7,8,7" />
+                <avalonia:Icon Value="fas fa-search"
+                               FontSize="14"
+                               Foreground="#888888"
+                               Margin="11,0,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+            </Grid>
+        </Border>
+
         <!-- Vault Entries List -->
         <ScrollViewer x:Name="VaultEntriesScrollViewer"
-                      Grid.Row="1" Margin="10,0,10,10" 
+                      Grid.Row="2" Margin="10,0,10,10" 
                       IsTabStop="False"
                       TabIndex="0">
             <ItemsRepeater x:Name="VaultEntriesRepeater"
@@ -246,7 +270,7 @@
         </ScrollViewer>
         
         <!-- Bottom Action Bar -->
-        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#4E4E4E" 
+        <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="#4E4E4E" 
                 Background="#252525" Padding="15"
                 IsTabStop="False">
             <Grid KeyboardNavigation.TabNavigation="Local">

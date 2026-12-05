@@ -26,6 +26,13 @@ namespace ScriptRunner.GUI.ViewModels
         private readonly ObservableAsPropertyHelper<IEnumerable<VaultEntry>> _filteredEntries;
         public IEnumerable<VaultEntry> FilteredEntries => _filteredEntries.Value;
 
+        private string? _keyFilter;
+        public string? KeyFilter
+        {
+            get => _keyFilter;
+            set => this.RaiseAndSetIfChanged(ref _keyFilter, value);
+        }
+
         public void RemoveVaultEntry(VaultEntry entry)
         {
             Entries.Remove(entry);
@@ -54,6 +61,11 @@ namespace ScriptRunner.GUI.ViewModels
                 LoadError = $"The Vault could not be read. The original file will not be modified. {exception.Message}";
             }
             Entries.ToObservableChangeSet()
+                .AutoRefresh(entry => entry.Name)
+                .Filter(this.WhenAnyValue(viewModel => viewModel.KeyFilter)
+                    .Select(keyFilter => new Func<VaultEntry, bool>(entry =>
+                        string.IsNullOrWhiteSpace(keyFilter) ||
+                        entry.Name?.Contains(keyFilter.Trim(), StringComparison.OrdinalIgnoreCase) == true)))
                 .ToCollection()
                 .Select(entries => entries ?? Array.Empty<VaultEntry>())
                 .ObserveOn(RxApp.MainThreadScheduler)
@@ -65,6 +77,7 @@ namespace ScriptRunner.GUI.ViewModels
 
         public void AddNewVaultEntry()
         {
+            KeyFilter = null;
             Entries.Add(new VaultEntry());
         }
 
