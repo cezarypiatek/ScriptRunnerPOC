@@ -44,13 +44,13 @@
                         <avalonia:Icon Value="fas fa-lock" FontSize="14" Foreground="#85DFFF" VerticalAlignment="Center"/>
                         <TextBlock Text="Secret Key" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <ComboBox Name="SecretsCombo" 
-                              ItemsSource="{Binding Entries}" 
+                    <vm:SearchableComboBox Name="SecretsCombo"
+                              Items="{Binding Entries}"
                               SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch"
-                              Background="#1e1e1e"
-                              MinHeight="34">
-                        <ComboBox.ItemTemplate>
+                              DisplayMemberPath="Name"
+                              Watermark="Select a secret..."
+                              HorizontalAlignment="Stretch">
+                        <vm:SearchableComboBox.ResultTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,2">
                                     <TextBlock Text="{Binding Name}"
@@ -65,8 +65,8 @@
                                                VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        </vm:SearchableComboBox.ResultTemplate>
+                    </vm:SearchableComboBox>
                 </StackPanel>
                 
                 <TextBlock Text="Binding preference (optional)"

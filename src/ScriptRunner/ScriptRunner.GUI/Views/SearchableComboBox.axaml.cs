@@ -32,6 +32,9 @@ public partial class SearchableComboBox : UserControl
     public static readonly StyledProperty<string?> WatermarkProperty =
         AvaloniaProperty.Register<SearchableComboBox, string?>(nameof(Watermark), "Select an option...");
 
+    public static readonly StyledProperty<IDataTemplate?> ResultTemplateProperty =
+        AvaloniaProperty.Register<SearchableComboBox, IDataTemplate?>(nameof(ResultTemplate));
+
     private Button? _surfaceButton;
     private TextBlock? _selectedText;
     private Projektanker.Icons.Avalonia.Icon? _chevron;
@@ -80,6 +83,12 @@ public partial class SearchableComboBox : UserControl
         set => SetValue(WatermarkProperty, value);
     }
 
+    public IDataTemplate? ResultTemplate
+    {
+        get => GetValue(ResultTemplateProperty);
+        set => SetValue(ResultTemplateProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -115,6 +124,10 @@ public partial class SearchableComboBox : UserControl
         else if (change.Property == WatermarkProperty)
         {
             UpdateClosedPresentation();
+        }
+        else if (change.Property == ResultTemplateProperty)
+        {
+            RefreshResults(_queryBox?.Text, preferSelectedItem: true);
         }
     }
 
@@ -179,12 +192,13 @@ public partial class SearchableComboBox : UserControl
 
     private Control CreateResultButton(object item, Avalonia.Controls.INameScope _)
     {
-        var label = new TextBlock
+        var label = ResultTemplate?.Build(item) ?? new TextBlock
         {
             Text = GetDisplayText(item),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
         };
+        label.DataContext = item;
 
         var checkmark = new TextBlock
         {
