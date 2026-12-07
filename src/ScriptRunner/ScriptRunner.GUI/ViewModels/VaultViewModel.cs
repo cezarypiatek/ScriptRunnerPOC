@@ -39,37 +39,47 @@ namespace ScriptRunner.GUI.ViewModels
             Entries.Remove(entry);
         }
 
-        private ObservableCollection<VaultEntry> _entries;
+        private ObservableCollection<VaultEntry> _entries = new();
 
         public VaultViewModel()
         {
-        }
-
-        public VaultViewModel(VaultProvider vaultProvider) : this()
-        {
             RemoveVaultEntryCommand = ReactiveCommand.Create<VaultEntry>(RemoveVaultEntry);
             ClearExpiryCommand = ReactiveCommand.Create<VaultEntry>(entry => entry.ClearExpiry());
-            _vaultProvider = vaultProvider;
-            try
-            {
-                Entries = new ObservableCollection<VaultEntry>(
-                    _vaultProvider.ReadFromVault()
-                        .Where(entry => !VaultKeyPolicy.IsInternal(entry.Name)));
-            }
-            catch (Exception exception)
-            {
-                Entries = new ObservableCollection<VaultEntry>();
-                LoadError = $"The Vault could not be read. The original file will not be modified. {exception.Message}";
-            }
             Entries.ToObservableChangeSet()
                 .AutoRefresh(entry => entry.Name)
                 .Filter(this.WhenAnyValue(viewModel => viewModel.KeyFilter)
                     .Select(keyFilter => new Func<VaultEntry, bool>(entry =>
                         string.IsNullOrWhiteSpace(keyFilter) ||
                         entry.Name?.Contains(keyFilter.Trim(), StringComparison.OrdinalIgnoreCase) == true)))
+                // Filter can turn a Name refresh into a replacement of the same entry.
+                // Let it update membership, then suppress notifications that would recycle
+                // an unchanged row while its TextBox is still editing that entry.
+                .WhereReasonsAreNot(ListChangeReason.Refresh)
+                .Select(changes => new ChangeSet<VaultEntry>(changes.Where(change =>
+                    change.Reason != ListChangeReason.Replace ||
+                    !ReferenceEquals(change.Item.Current, change.Item.Previous.Value))))
+                .NotEmpty()
                 .ObserveOn(RxApp.MainThreadScheduler)
                 .Bind(out _filteredEntries)
                 .Subscribe();
+        }
+
+        public VaultViewModel(VaultProvider vaultProvider) : this()
+        {
+            _vaultProvider = vaultProvider;
+            try
+            {
+                foreach (var entry in _vaultProvider.ReadFromVault()
+                             .Where(entry => !VaultKeyPolicy.IsInternal(entry.Name)))
+                {
+                    Entries.Add(entry);
+                }
+            }
+            catch (Exception exception)
+            {
+                Entries.Clear();
+                LoadError = $"The Vault could not be read. The original file will not be modified. {exception.Message}";
+            }
         }
 
         public ReactiveCommand<VaultEntry, Unit> RemoveVaultEntryCommand { get; }
