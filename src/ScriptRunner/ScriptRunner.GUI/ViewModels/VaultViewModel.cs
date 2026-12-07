@@ -23,8 +23,9 @@ namespace ScriptRunner.GUI.ViewModels
             set => this.RaiseAndSetIfChanged(ref _entries, value);
         }
 
-        private readonly ObservableAsPropertyHelper<IEnumerable<VaultEntry>> _filteredEntries;
-        public IEnumerable<VaultEntry> FilteredEntries => _filteredEntries.Value;
+        private readonly ReadOnlyObservableCollection<VaultEntry> _filteredEntries =
+            new(new ObservableCollection<VaultEntry>());
+        public ReadOnlyObservableCollection<VaultEntry> FilteredEntries => _filteredEntries;
 
         private string? _keyFilter;
         public string? KeyFilter
@@ -66,10 +67,9 @@ namespace ScriptRunner.GUI.ViewModels
                     .Select(keyFilter => new Func<VaultEntry, bool>(entry =>
                         string.IsNullOrWhiteSpace(keyFilter) ||
                         entry.Name?.Contains(keyFilter.Trim(), StringComparison.OrdinalIgnoreCase) == true)))
-                .ToCollection()
-                .Select(entries => entries ?? Array.Empty<VaultEntry>())
                 .ObserveOn(RxApp.MainThreadScheduler)
-                .ToProperty(this, x => x.FilteredEntries, out _filteredEntries);
+                .Bind(out _filteredEntries)
+                .Subscribe();
         }
 
         public ReactiveCommand<VaultEntry, Unit> RemoveVaultEntryCommand { get; }
