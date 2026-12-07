@@ -9,6 +9,7 @@ using DynamicData;
 using DynamicData.Binding;
 using ReactiveUI;
 using ScriptRunner.GUI.Infrastructure;
+using ScriptRunner.GUI.Settings;
 
 namespace ScriptRunner.GUI.ViewModels
 {
@@ -17,6 +18,8 @@ namespace ScriptRunner.GUI.ViewModels
         private readonly Func<IReadOnlyList<VaultEntry>> _readEntries;
         private readonly Action<List<VaultEntry>> _writeEntries;
         private readonly ReadOnlyObservableCollection<VaultEntry> _filteredEntries;
+        private readonly Func<List<VaultBinding>> _readBindings;
+        private readonly Action<VaultBinding> _removeBinding;
         private string? _keyFilter;
         private VaultEntry? _selectedEntry;
         private VaultEntry? _draft;
@@ -25,6 +28,10 @@ namespace ScriptRunner.GUI.ViewModels
         private string? _statusMessage;
 
         public ObservableCollection<VaultEntry> Entries { get; } = new();
+        public ObservableCollection<VaultBinding> Bindings { get; } = new();
+        public bool HasBindings => Bindings.Count > 0;
+        public bool BindingsLoaded { get; private set; }
+        public bool NoBindings => BindingsLoaded && !HasBindings;
         public ReadOnlyObservableCollection<VaultEntry> FilteredEntries => _filteredEntries;
         public string? LoadError { get; }
         public bool CanManageEntries => LoadError is null;
@@ -67,12 +74,16 @@ namespace ScriptRunner.GUI.ViewModels
 
         public VaultViewModel() : this(() => Array.Empty<VaultEntry>(), _ => { }) { }
         public VaultViewModel(VaultProvider vaultProvider)
-            : this(vaultProvider.ReadFromVault, vaultProvider.UpdateVault) { }
+            : this(vaultProvider.ReadFromVault, vaultProvider.UpdateVault,
+                AppSettingsService.LoadVaultBindings, AppSettingsService.RemoveVaultBinding) { }
 
-        internal VaultViewModel(Func<IReadOnlyList<VaultEntry>> readEntries, Action<List<VaultEntry>> writeEntries)
+        internal VaultViewModel(Func<IReadOnlyList<VaultEntry>> readEntries, Action<List<VaultEntry>> writeEntries,
+            Func<List<VaultBinding>>? readBindings = null, Action<VaultBinding>? removeBinding = null)
         {
             _readEntries = readEntries;
             _writeEntries = writeEntries;
+            _readBindings = readBindings ?? (() => new List<VaultBinding>());
+            _removeBinding = removeBinding ?? (_ => { });
             Entries.ToObservableChangeSet()
                 .AutoRefresh(entry => entry.Name)
                 .Filter(this.WhenAnyValue(vm => vm.KeyFilter)
@@ -110,6 +121,50 @@ namespace ScriptRunner.GUI.ViewModels
             _selectedEntry = entry;
             this.RaisePropertyChanged(nameof(SelectedEntry));
             SetDraft(entry is null ? null : Copy(entry), false);
+            RefreshBindings();
+        }
+
+        private void RefreshBindings()
+        {
+            Bindings.Clear();
+            BindingsLoaded = true;
+            if (_selectedEntry?.Name is { } key)
+            {
+                try
+                {
+                    foreach (var binding in _readBindings().Where(binding => binding.VaultKey == key)
+                                 .OrderBy(binding => binding.ActionName).ThenBy(binding => binding.ParameterSetName)
+                                 .ThenBy(binding => binding.ParameterName))
+                        Bindings.Add(binding);
+                }
+                catch (Exception exception)
+                {
+                    BindingsLoaded = false;
+                    ErrorMessage = $"Vault bindings could not be read. {exception.Message}";
+                }
+            }
+            this.RaisePropertyChanged(nameof(HasBindings));
+            this.RaisePropertyChanged(nameof(BindingsLoaded));
+            this.RaisePropertyChanged(nameof(NoBindings));
+        }
+
+        public void UnlinkBinding(VaultBinding binding)
+        {
+            if (!Bindings.Contains(binding)) return;
+            try
+            {
+                _removeBinding(binding);
+                RefreshBindings();
+                if (BindingsLoaded)
+                {
+                    ErrorMessage = null;
+                    StatusMessage = "Binding removed.";
+                }
+            }
+            catch (Exception exception)
+            {
+                ErrorMessage = $"The binding could not be removed. {exception.Message}";
+            }
         }
 
         private void SetDraft(VaultEntry? draft, bool isNew)
@@ -152,6 +207,7 @@ namespace ScriptRunner.GUI.ViewModels
             _selectedEntry = null;
             this.RaisePropertyChanged(nameof(SelectedEntry));
             SetDraft(new VaultEntry(), true);
+            RefreshBindings();
         }
 
         public void CancelEditing() => SetSelection(_selectedEntry);

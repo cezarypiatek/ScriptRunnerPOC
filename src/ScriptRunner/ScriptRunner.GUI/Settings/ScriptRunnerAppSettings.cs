@@ -38,6 +38,10 @@ public class VaultBinding
     public string ParameterName { get; set; }
     public string VaultKey { get; set; }
     public string? ParameterSetName { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PresetDisplay => ParameterSetName ?? "*";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ActionDisplay => string.IsNullOrWhiteSpace(SourceName) ? ActionName : $"{ActionName} ({SourceName})";
 }
 
 public class ActionDefaultOverrides

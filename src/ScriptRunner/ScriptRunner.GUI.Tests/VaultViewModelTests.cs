@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using ScriptRunner.GUI.ViewModels;
+using ScriptRunner.GUI.Settings;
 using Xunit;
 
 namespace ScriptRunner.GUI.Tests;
@@ -59,5 +60,38 @@ public class VaultViewModelTests
         entry.Name = "Match-again";
         Assert.Same(entry, Assert.Single(viewModel.FilteredEntries));
         Assert.Equal(new[] { NotifyCollectionChangedAction.Add }, changes);
+    }
+    [Fact]
+    public void ListsAndUnlinksOnlyBindingsForSelectedSecret()
+    {
+        var first = new VaultBinding { ActionName = "Deploy", ParameterName = "Token", VaultKey = "key" };
+        var preset = new VaultBinding { ActionName = "Deploy", ParameterName = "Token", VaultKey = "key", ParameterSetName = "Production" };
+        var other = new VaultBinding { ActionName = "Other", ParameterName = "Password", VaultKey = "other" };
+        var stored = new List<VaultBinding> { first, preset, other };
+        var entry = new VaultEntry { Name = "key" };
+        var vm = new VaultViewModel(() => new[] { entry }, _ => { }, () => stored.ToList(), b => stored.Remove(b));
+
+        vm.SelectedEntry = entry;
+        Assert.Equal(2, vm.Bindings.Count);
+        Assert.Equal("*", first.PresetDisplay);
+        Assert.Equal("Production", preset.PresetDisplay);
+        vm.UnlinkBinding(first);
+        Assert.DoesNotContain(first, stored);
+        Assert.Contains(preset, vm.Bindings);
+        Assert.Contains(other, stored);
+        vm.SelectedEntry = null;
+        Assert.Empty(vm.Bindings);
+    }
+
+    [Fact]
+    public void FailedUnlinkKeepsBindingAndReportsError()
+    {
+        var binding = new VaultBinding { ActionName = "Deploy", ParameterName = "Token", VaultKey = "key" };
+        var entry = new VaultEntry { Name = "key" };
+        var vm = new VaultViewModel(() => new[] { entry }, _ => { }, () => new() { binding }, _ => throw new InvalidOperationException("write failed"));
+        vm.SelectedEntry = entry;
+        vm.UnlinkBinding(binding);
+        Assert.Single(vm.Bindings);
+        Assert.Contains("write failed", vm.ErrorMessage);
     }
 }

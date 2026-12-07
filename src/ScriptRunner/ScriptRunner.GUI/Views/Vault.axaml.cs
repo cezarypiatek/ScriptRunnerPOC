@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
 using ScriptRunner.GUI.ViewModels;
+using ScriptRunner.GUI.Settings;
 using Splat;
 using MessageIcon = MsBox.Avalonia.Enums.Icon;
 
@@ -49,6 +50,12 @@ namespace ScriptRunner.GUI.Views
             if (ViewModel.TrySaveEntry())
                 this.FindControl<ListBox>("EntriesList")?.ScrollIntoView(ViewModel.SelectedEntry);
         }
+        private void UnlinkBinding(object? sender, RoutedEventArgs e)
+        {
+            if ((sender as Control)?.DataContext is VaultBinding binding)
+                ViewModel.UnlinkBinding(binding);
+        }
+
         private void CancelEditing(object? sender, RoutedEventArgs e) => ViewModel.CancelEditing();
         private void ClearExpiry(object? sender, RoutedEventArgs e) => ViewModel.ClearDraftExpiry();
 

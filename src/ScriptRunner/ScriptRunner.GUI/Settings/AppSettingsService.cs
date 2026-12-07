@@ -213,6 +213,19 @@ public class AppSettingsService
         UpdateSettingsBestEffort(allSettings => allSettings.ConfigScripts = entries);
     }
 
+    public static List<VaultBinding> LoadVaultBindings() =>
+        LoadForUpdate<ScriptRunnerAppSettings>().VaultBindings ?? new List<VaultBinding>();
+
+    public static void RemoveVaultBinding(VaultBinding binding)
+    {
+        var settings = LoadForUpdate<ScriptRunnerAppSettings>();
+        settings.VaultBindings?.RemoveAll(x =>
+            x.ActionName == binding.ActionName && x.SourceName == binding.SourceName &&
+            x.ParameterName == binding.ParameterName && x.ParameterSetName == binding.ParameterSetName &&
+            x.VaultKey == binding.VaultKey);
+        SaveForUpdate(settings);
+    }
+
     public static void UpdateVaultBindings(VaultBinding binding)
     {
         var allSettings = LoadForUpdate<ScriptRunnerAppSettings>();

@@ -159,6 +159,14 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Foreground" Value="#637286" />
         </Style>
+        <Style Selector="TabItem.vaultTab">
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Foreground" Value="#AAB9C9" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TabItem.vaultTab:selected">
+            <Setter Property="Foreground" Value="#A7D8F5" />
+        </Style>
         <Style Selector="Button.vaultDanger"><Setter Property="Foreground" Value="#D99592" /></Style>
         <Style Selector="Button.vaultDanger:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#3A282D" />
@@ -218,24 +226,10 @@
                     <TextBlock Text="Select a key to view its details, or add a new entry."
                                Foreground="{StaticResource VaultMuted}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="300" />
                 </StackPanel>
-                <Grid IsVisible="{Binding HasEditor}" RowDefinitions="Auto,*,Auto">
-                    <Border Padding="24,22,24,20" BorderBrush="#303B49" BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="5">
-                                <TextBlock Text="{Binding EditorTitle}" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="Secret value and access validity" Foreground="{StaticResource VaultMuted}" FontSize="12" />
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="#283745" CornerRadius="4" Padding="9,5" VerticalAlignment="Top"
-                                    IsVisible="{Binding !HasUnsavedChanges}">
-                                <TextBlock Text="Saved" Foreground="#9EB4C8" FontSize="11" />
-                            </Border>
-                            <Border Grid.Column="1" Background="#3B3326" CornerRadius="4" Padding="9,5" VerticalAlignment="Top"
-                                    IsVisible="{Binding HasUnsavedChanges}">
-                                <TextBlock Text="Unsaved" Foreground="#DFBE81" FontSize="11" />
-                            </Border>
-                        </Grid>
-                    </Border>
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="24,22">
+                <Grid IsVisible="{Binding HasEditor}" RowDefinitions="*,Auto">
+                    <TabControl Margin="16,8,16,0">
+                        <TabItem Header="Details" Classes="vaultTab">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="8,22">
                         <StackPanel Spacing="24" IsEnabled="{Binding CanManageEntries}">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Key name" Classes="fieldLabel" />
@@ -286,7 +280,48 @@
                                        TextWrapping="Wrap" IsVisible="{Binding HasUnsavedChanges}" />
                         </StackPanel>
                     </ScrollViewer>
-                    <Border Grid.Row="2" BorderBrush="#303B49" BorderThickness="0,1,0,0" Padding="16,16,24,16">
+                        </TabItem>
+                        <TabItem Header="Bindings" Classes="vaultTab" IsEnabled="{Binding !IsNewEntry}">
+                            <Grid RowDefinitions="Auto,Auto,*" Margin="8,22,8,0">
+                                <StackPanel Spacing="5" Margin="0,0,0,20">
+                                    <TextBlock Text="Secret bindings" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Text="Saved links to this key. * applies to all presets."
+                                               Foreground="{StaticResource VaultMuted}" TextWrapping="Wrap" FontSize="12" />
+                                </StackPanel>
+                                <Border Grid.Row="1" Background="#17202A" CornerRadius="6,6,0,0" Padding="12,9" IsVisible="{Binding HasBindings}">
+                                    <Grid ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="12">
+                                        <TextBlock Text="ACTION" Classes="sectionLabel" />
+                                        <TextBlock Grid.Column="1" Text="PRESET" Classes="sectionLabel" />
+                                        <TextBlock Grid.Column="2" Text="PARAMETER" Classes="sectionLabel" />
+                                        <TextBlock Grid.Column="3" Text="       " />
+                                    </Grid>
+                                </Border>
+                                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Bindings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="#303B49" BorderThickness="0,0,0,1" Padding="12,9">
+                                                    <Grid ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="12">
+                                                        <TextBlock Text="{Binding ActionDisplay}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding PresetDisplay}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#B8C8D8" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding ParameterName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="3" Content="Unlink" Classes="vaultButton vaultQuiet vaultDanger"
+                                                                Click="UnlinkBinding" MinHeight="30" Padding="8,4" ToolTip.Tip="Remove this saved binding" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <StackPanel Grid.Row="2" IsVisible="{Binding NoBindings}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,0,0,24">
+                                    <icons:Icon Value="fas fa-link" FontSize="20" Foreground="#71869B" HorizontalAlignment="Center" />
+                                    <TextBlock Text="No saved bindings" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="No saved links to action parameters." Foreground="{StaticResource VaultMuted}" TextAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                    <Border Grid.Row="1" BorderBrush="#303B49" BorderThickness="0,1,0,0" Padding="16,16,24,16">
                         <Grid ColumnDefinitions="*,Auto,10,Auto">
                             <Button Classes="vaultButton vaultQuiet vaultDanger" Click="DeleteEntry" IsEnabled="{Binding CanDelete}"
                                     HorizontalAlignment="Left">
