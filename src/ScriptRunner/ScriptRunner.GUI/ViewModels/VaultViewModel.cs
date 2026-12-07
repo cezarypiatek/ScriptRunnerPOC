@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
-using System.Reactive;
 using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using DynamicData;
@@ -14,46 +14,71 @@ namespace ScriptRunner.GUI.ViewModels
 {
     public class VaultViewModel : ViewModelBase
     {
-        private readonly VaultProvider _vaultProvider;
-        public string? LoadError { get; }
-
-        public ObservableCollection<VaultEntry> Entries
-        {
-            get => _entries;
-            set => this.RaiseAndSetIfChanged(ref _entries, value);
-        }
-
-        private readonly ReadOnlyObservableCollection<VaultEntry> _filteredEntries =
-            new(new ObservableCollection<VaultEntry>());
-        public ReadOnlyObservableCollection<VaultEntry> FilteredEntries => _filteredEntries;
-
+        private readonly Func<IReadOnlyList<VaultEntry>> _readEntries;
+        private readonly Action<List<VaultEntry>> _writeEntries;
+        private readonly ReadOnlyObservableCollection<VaultEntry> _filteredEntries;
         private string? _keyFilter;
+        private VaultEntry? _selectedEntry;
+        private VaultEntry? _draft;
+        private bool _isNewEntry;
+        private string? _errorMessage;
+        private string? _statusMessage;
+
+        public ObservableCollection<VaultEntry> Entries { get; } = new();
+        public ReadOnlyObservableCollection<VaultEntry> FilteredEntries => _filteredEntries;
+        public string? LoadError { get; }
+        public bool CanManageEntries => LoadError is null;
         public string? KeyFilter
         {
             get => _keyFilter;
             set => this.RaiseAndSetIfChanged(ref _keyFilter, value);
         }
-
-        public void RemoveVaultEntry(VaultEntry entry)
+        public VaultEntry? SelectedEntry
         {
-            Entries.Remove(entry);
+            get => _selectedEntry;
+            set
+            {
+                if (ReferenceEquals(_selectedEntry, value) || HasUnsavedChanges)
+                    return;
+                SetSelection(value);
+            }
+        }
+        public VaultEntry? Draft => _draft;
+        public bool IsNewEntry => _isNewEntry;
+        public bool IsKeyReadOnly => !IsNewEntry;
+        public bool HasEditor => Draft is not null;
+        public bool HasUnsavedChanges => Draft is not null &&
+            (IsNewEntry || Draft.Name != SelectedEntry?.Name ||
+             Draft.Secret != SelectedEntry?.Secret || Draft.ExpiresAt != SelectedEntry?.ExpiresAt);
+        public bool CanNavigate => CanManageEntries && !HasUnsavedChanges;
+        public bool CanSave => CanManageEntries && HasUnsavedChanges;
+        public bool CanDelete => CanNavigate && SelectedEntry is not null;
+        public string EditorTitle => IsNewEntry ? "New entry" : "Entry details";
+        public string? ErrorMessage
+        {
+            get => _errorMessage;
+            private set => this.RaiseAndSetIfChanged(ref _errorMessage, value);
+        }
+        public string? StatusMessage
+        {
+            get => _statusMessage;
+            private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
         }
 
-        private ObservableCollection<VaultEntry> _entries = new();
+        public VaultViewModel() : this(() => Array.Empty<VaultEntry>(), _ => { }) { }
+        public VaultViewModel(VaultProvider vaultProvider)
+            : this(vaultProvider.ReadFromVault, vaultProvider.UpdateVault) { }
 
-        public VaultViewModel()
+        internal VaultViewModel(Func<IReadOnlyList<VaultEntry>> readEntries, Action<List<VaultEntry>> writeEntries)
         {
-            RemoveVaultEntryCommand = ReactiveCommand.Create<VaultEntry>(RemoveVaultEntry);
-            ClearExpiryCommand = ReactiveCommand.Create<VaultEntry>(entry => entry.ClearExpiry());
+            _readEntries = readEntries;
+            _writeEntries = writeEntries;
             Entries.ToObservableChangeSet()
                 .AutoRefresh(entry => entry.Name)
-                .Filter(this.WhenAnyValue(viewModel => viewModel.KeyFilter)
-                    .Select(keyFilter => new Func<VaultEntry, bool>(entry =>
-                        string.IsNullOrWhiteSpace(keyFilter) ||
-                        entry.Name?.Contains(keyFilter.Trim(), StringComparison.OrdinalIgnoreCase) == true)))
-                // Filter can turn a Name refresh into a replacement of the same entry.
-                // Let it update membership, then suppress notifications that would recycle
-                // an unchanged row while its TextBox is still editing that entry.
+                .Filter(this.WhenAnyValue(vm => vm.KeyFilter)
+                    .Select(filter => new Func<VaultEntry, bool>(entry =>
+                        string.IsNullOrWhiteSpace(filter) ||
+                        entry.Name?.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) == true)))
                 .WhereReasonsAreNot(ListChangeReason.Refresh)
                 .Select(changes => new ChangeSet<VaultEntry>(changes.Where(change =>
                     change.Reason != ListChangeReason.Replace ||
@@ -62,87 +87,150 @@ namespace ScriptRunner.GUI.ViewModels
                 .ObserveOn(RxApp.MainThreadScheduler)
                 .Bind(out _filteredEntries)
                 .Subscribe();
-        }
-
-        public VaultViewModel(VaultProvider vaultProvider) : this()
-        {
-            _vaultProvider = vaultProvider;
             try
             {
-                foreach (var entry in _vaultProvider.ReadFromVault()
-                             .Where(entry => !VaultKeyPolicy.IsInternal(entry.Name)))
-                {
+                foreach (var entry in _readEntries().Where(entry => !VaultKeyPolicy.IsInternal(entry.Name)))
                     Entries.Add(entry);
-                }
             }
             catch (Exception exception)
             {
                 Entries.Clear();
                 LoadError = $"The Vault could not be read. The original file will not be modified. {exception.Message}";
+                ErrorMessage = LoadError;
             }
         }
 
-        public ReactiveCommand<VaultEntry, Unit> RemoveVaultEntryCommand { get; }
-        public ReactiveCommand<VaultEntry, Unit> ClearExpiryCommand { get; }
+        private static VaultEntry Copy(VaultEntry entry) => new()
+        {
+            Name = entry.Name, Secret = entry.Secret, ExpiresAt = entry.ExpiresAt
+        };
+
+        private void SetSelection(VaultEntry? entry)
+        {
+            _selectedEntry = entry;
+            this.RaisePropertyChanged(nameof(SelectedEntry));
+            SetDraft(entry is null ? null : Copy(entry), false);
+        }
+
+        private void SetDraft(VaultEntry? draft, bool isNew)
+        {
+            if (_draft is not null)
+                _draft.PropertyChanged -= DraftChanged;
+            _draft = draft;
+            _isNewEntry = isNew;
+            if (_draft is not null)
+                _draft.PropertyChanged += DraftChanged;
+            ErrorMessage = LoadError;
+            StatusMessage = null;
+            this.RaisePropertyChanged(nameof(Draft));
+            NotifyEditorState();
+        }
+
+        private void DraftChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            ErrorMessage = LoadError;
+            StatusMessage = null;
+            NotifyEditorState();
+        }
+
+        private void NotifyEditorState()
+        {
+            this.RaisePropertyChanged(nameof(IsNewEntry));
+            this.RaisePropertyChanged(nameof(IsKeyReadOnly));
+            this.RaisePropertyChanged(nameof(HasEditor));
+            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            this.RaisePropertyChanged(nameof(CanNavigate));
+            this.RaisePropertyChanged(nameof(CanSave));
+            this.RaisePropertyChanged(nameof(CanDelete));
+            this.RaisePropertyChanged(nameof(EditorTitle));
+        }
 
         public void AddNewVaultEntry()
         {
+            if (!CanNavigate) return;
             KeyFilter = null;
-            Entries.Add(new VaultEntry());
+            _selectedEntry = null;
+            this.RaisePropertyChanged(nameof(SelectedEntry));
+            SetDraft(new VaultEntry(), true);
         }
 
-        public bool TrySaveVault(out string? validationError)
+        public void CancelEditing() => SetSelection(_selectedEntry);
+        public void ClearDraftExpiry() => Draft?.ClearExpiry();
+
+        public bool TrySaveEntry()
         {
-            if (LoadError is not null)
+            if (!CanManageEntries || Draft is null) return false;
+            if (string.IsNullOrWhiteSpace(Draft.Name))
             {
-                validationError = LoadError;
+                ErrorMessage = "Enter a key name.";
+                return false;
+            }
+            if (VaultKeyPolicy.IsInternal(Draft.Name))
+            {
+                ErrorMessage = "Keys beginning with '!' are reserved for ScriptRunner.";
+                return false;
+            }
+            if (!IsNewEntry && Draft.Name != SelectedEntry?.Name)
+            {
+                ErrorMessage = "The key name cannot be changed after saving.";
+                return false;
+            }
+            if (Entries.Any(entry => !ReferenceEquals(entry, SelectedEntry) && entry.Name == Draft.Name))
+            {
+                ErrorMessage = "A Vault entry with this key already exists.";
                 return false;
             }
 
-            var reservedKeys = Entries
-                .Where(entry => VaultKeyPolicy.IsInternal(entry.Name))
-                .Select(entry => entry.Name!)
-                .ToList();
-            if (reservedKeys.Count > 0)
+            var savedEntry = Copy(Draft);
+            var candidates = Entries.Where(entry => !ReferenceEquals(entry, SelectedEntry)).ToList();
+            candidates.Add(savedEntry);
+            if (!TryPersist(candidates)) return false;
+
+            if (IsNewEntry)
             {
-                validationError = "Vault keys beginning with '!' are reserved for ScriptRunner. " +
-                                  "Rename or remove the following entries:\n\n" +
-                                  string.Join("\n", reservedKeys.Select(key => $"• {key}"));
-                return false;
+                Entries.Add(savedEntry);
+                SetSelection(savedEntry);
             }
-
-            var publicEntries = Entries
-                .Where(entry =>
-                    !string.IsNullOrWhiteSpace(entry.Name) &&
-                    !VaultKeyPolicy.IsInternal(entry.Name))
-                .ToList();
-            var duplicateKeys = publicEntries
-                .GroupBy(entry => entry.Name!, StringComparer.Ordinal)
-                .Where(group => group.Count() > 1)
-                .Select(group => group.Key)
-                .OrderBy(key => key, StringComparer.Ordinal)
-                .ToList();
-            if (duplicateKeys.Count > 0)
+            else
             {
-                validationError = "Vault keys must be unique. Rename or remove the duplicate entries:\n\n" +
-                                  string.Join("\n", duplicateKeys.Select(key => $"• {key}"));
-                return false;
+                // Keep list selection and row identity stable after a successful write.
+                _selectedEntry!.Secret = savedEntry.Secret;
+                _selectedEntry.ExpiresAt = savedEntry.ExpiresAt;
+                SetSelection(_selectedEntry);
             }
-
-            // The editor intentionally hides managed entries. Re-read and merge them at save time
-            // so an MCP execution or another in-process workflow cannot be overwritten by the
-            // editor's older hidden-entry snapshot. Managed duplicates from an interrupted legacy
-            // update are repaired deterministically by keeping the newest serialized entry.
-            var internalEntries = _vaultProvider.ReadFromVault()
-                .Where(entry => VaultKeyPolicy.IsInternal(entry.Name))
-                .GroupBy(entry => entry.Name!, StringComparer.Ordinal)
-                .Select(group => group.Last())
-                .ToList();
-            var entries = publicEntries.Concat(internalEntries).ToList();
-
-            _vaultProvider.UpdateVault(entries);
-            validationError = null;
+            StatusMessage = "Entry saved.";
             return true;
+        }
+
+        public bool TryDeleteSelectedEntry()
+        {
+            if (!CanDelete) return false;
+            var entry = _selectedEntry!;
+            if (!TryPersist(Entries.Where(item => !ReferenceEquals(item, entry)).ToList())) return false;
+            SetSelection(null);
+            Entries.Remove(entry);
+            StatusMessage = "Entry deleted.";
+            return true;
+        }
+
+        private bool TryPersist(List<VaultEntry> publicEntries)
+        {
+            try
+            {
+                // Preserve the latest managed secrets, which are hidden from this editor.
+                var internalEntries = _readEntries()
+                    .Where(entry => VaultKeyPolicy.IsInternal(entry.Name))
+                    .GroupBy(entry => entry.Name!, StringComparer.Ordinal)
+                    .Select(group => group.Last());
+                _writeEntries(publicEntries.Concat(internalEntries).ToList());
+                ErrorMessage = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                ErrorMessage = $"The Vault could not be saved. {exception.Message}";
+                return false;
+            }
         }
     }
 

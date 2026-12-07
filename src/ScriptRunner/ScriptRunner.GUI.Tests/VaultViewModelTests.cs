@@ -16,7 +16,7 @@ public class VaultViewModelTests
         }
 
         viewModel.AddNewVaultEntry();
-        var newEntry = viewModel.Entries.Last();
+        var newEntry = viewModel.Draft!;
         var rows = viewModel.FilteredEntries;
         var changes = new List<NotifyCollectionChangedAction>();
         ((INotifyCollectionChanged)rows).CollectionChanged += (_, args) => changes.Add(args.Action);
@@ -25,12 +25,15 @@ public class VaultViewModelTests
         {
             newEntry.Name = name;
             Assert.Same(rows, viewModel.FilteredEntries);
-            Assert.Equal(101, rows.Count);
-            Assert.Same(newEntry, rows[100]);
+            Assert.Equal(100, rows.Count);
+            Assert.DoesNotContain(newEntry, rows);
         }
 
         Assert.Empty(changes);
         Assert.Equal("Existing-99", viewModel.Entries[99].Name);
+        Assert.True(viewModel.TrySaveEntry());
+        Assert.Equal(101, rows.Count);
+        Assert.Equal("Renamed", rows[100].Name);
     }
 
     [Fact]

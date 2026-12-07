@@ -2,310 +2,312 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:viewModels="clr-namespace:ScriptRunner.GUI.ViewModels"
-        xmlns:avalonia="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
-        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650"
-        Width="900"
-        Height="650"
+        xmlns:vm="clr-namespace:ScriptRunner.GUI.ViewModels"
+        xmlns:icons="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+        xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
         x:Class="ScriptRunner.GUI.Views.Vault"
-        WindowStartupLocation="CenterOwner"
-        Title="Vault - Secure Key-Value Storage"
-        Background="#212222"
-        FontFamily="Segoe UI Variable"
-        KeyboardNavigation.TabNavigation="Cycle">
-    <Design.DataContext>
-        <viewModels:VaultViewModel />
-    </Design.DataContext>
-
+        mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="740"
+        Width="1040" Height="740" MinWidth="900" MinHeight="700"
+        WindowStartupLocation="CenterOwner" Title="Vault - Secure Key-Value Storage"
+        Background="#13181F" Foreground="#E5ECF4" FontFamily="Segoe UI Variable" FontSize="13">
+    <Design.DataContext><vm:VaultViewModel /></Design.DataContext>
+    <Window.Resources>
+        <SolidColorBrush x:Key="VaultMuted" Color="#91A0B2" />
+        <SolidColorBrush x:Key="VaultBorder" Color="#303B49" />
+        <!-- A compact row with its own selection surface, independent of the app accent. -->
+        <ControlTheme x:Key="VaultListItem" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#2C3643" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover"><Setter Property="Background" Value="#222C38" /></Style>
+            <Style Selector="^:selected">
+                <Setter Property="Background" Value="#23394B" />
+                <Setter Property="BorderBrush" Value="#3D607B" />
+            </Style>
+            <Style Selector="^:selected:pointerover"><Setter Property="Background" Value="#294357" /></Style>
+            <Style Selector="^:focus-visible"><Setter Property="BorderBrush" Value="#73B7E4" /></Style>
+        </ControlTheme>
+    </Window.Resources>
     <Window.Styles>
-        <Style Selector="Border.vaultEntry">
-            <Setter Property="BorderBrush" Value="#4E4E4E" />
-            <Setter Property="Background" Value="#2B2B2B" />
-        </Style>
-        <Style Selector="Border.vaultEntry.expired">
-            <Setter Property="BorderBrush" Value="#D55454" />
-            <Setter Property="BorderThickness" Value="3,1,1,1" />
-            <Setter Property="Background" Value="#382525" />
-        </Style>
-        <Style Selector="Border.vaultEntry.newEntry Border.newEntryGlow">
-            <Style.Animations>
-                <Animation Duration="0:0:1.6"
-                           FillMode="Forward"
-                           Easing="SineEaseInOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="20%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                    <KeyFrame Cue="55%">
-                        <Setter Property="Opacity" Value="0.35" />
-                    </KeyFrame>
-                    <KeyFrame Cue="75%">
-                        <Setter Property="Opacity" Value="0.8" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="TextBlock.expiryStatus">
-            <Setter Property="Foreground" Value="#A8A8A8" />
-        </Style>
-        <Style Selector="TextBlock.expiryStatus.expired">
-            <Setter Property="Foreground" Value="#FF7777" />
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#C7D3E1" />
+        </Style>
+        <Style Selector="TextBlock.sectionLabel">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource VaultMuted}" />
+        </Style>
+        <Style Selector="TextBlock.expiry">
+            <Setter Property="Foreground" Value="#83B7A2" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="TextBlock.expiry.expired"><Setter Property="Foreground" Value="#E99B96" /></Style>
+        <Style Selector="TextBox.vaultInput">
+            <Setter Property="Background" Value="#141B23" />
+            <Setter Property="BorderBrush" Value="#3B4859" />
+            <Setter Property="Foreground" Value="#E5ECF4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBox.vaultInput:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="#596E85" />
+            <Setter Property="Background" Value="#141B23" />
+        </Style>
+        <Style Selector="TextBox.vaultInput:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="#73B7E4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="#141B23" />
+        </Style>
+        <Style Selector="TextBox.vaultInput:disabled /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="#171E27" />
+            <Setter Property="BorderBrush" Value="#2C3643" />
+        </Style>
+        <Style Selector="DatePicker.vaultDate">
+            <Setter Property="Background" Value="#141B23" />
+            <Setter Property="BorderBrush" Value="#3B4859" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <!-- Fluent caps the inner button at 456px, which otherwise centers it in a wide field. -->
+        <Style Selector="DatePicker.vaultDate /template/ Button#PART_FlyoutButton">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MaxWidth" Value="Infinity" />
+        </Style>
+        <Style Selector="DatePicker.vaultDate /template/ TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="NumericUpDown.vaultNumber">
+            <Setter Property="Background" Value="#141B23" />
+            <Setter Property="BorderBrush" Value="#3B4859" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="12,9,44,9" />
+        </Style>
+        <Style Selector="Button.vaultButton">
+            <Setter Property="Background" Value="#252F3B" />
+            <Setter Property="BorderBrush" Value="#3B4859" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#D5E0EC" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.vaultButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#303E4E" />
+            <Setter Property="BorderBrush" Value="#596E85" />
+            <Setter Property="Foreground" Value="#F0F5FA" />
+        </Style>
+        <Style Selector="Button.vaultButton:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1B2531" />
+        </Style>
+        <Style Selector="Button.vaultButton:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="#202833" />
+            <Setter Property="BorderBrush" Value="#2C3643" />
+            <Setter Property="Foreground" Value="#637286" />
+        </Style>
+        <Style Selector="Button.vaultPrimary">
+            <Setter Property="Background" Value="#76B9E4" />
+            <Setter Property="Foreground" Value="#102332" />
+            <Setter Property="BorderBrush" Value="#76B9E4" />
+        </Style>
+        <Style Selector="Button.vaultPrimary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#98CDEE" />
+            <Setter Property="Foreground" Value="#102332" />
+            <Setter Property="BorderBrush" Value="#98CDEE" />
+        </Style>
+        <Style Selector="Button.vaultPrimary:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#5A9DC9" />
+        </Style>
+        <Style Selector="Button.vaultPrimary:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2B4153" />
+            <Setter Property="BorderBrush" Value="#2B4153" />
+            <Setter Property="Foreground" Value="#7B96AB" />
+        </Style>
+        <Style Selector="Button.vaultQuiet">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource VaultMuted}" />
+        </Style>
+        <Style Selector="Button.vaultQuiet:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="#637286" />
+        </Style>
+        <Style Selector="Button.vaultDanger"><Setter Property="Foreground" Value="#D99592" /></Style>
+        <Style Selector="Button.vaultDanger:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#3A282D" />
+            <Setter Property="BorderBrush" Value="#654047" />
+            <Setter Property="Foreground" Value="#F1B3AE" />
         </Style>
     </Window.Styles>
-
-    <Grid x:Name="MainGrid" KeyboardNavigation.TabNavigation="Local">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"></RowDefinition>
-            <RowDefinition Height="Auto"></RowDefinition>
-            <RowDefinition Height="*"></RowDefinition>
-            <RowDefinition Height="Auto"></RowDefinition>
-        </Grid.RowDefinitions>
-        
-        <!-- Header Section -->
-        <Border Grid.Row="0" Padding="15" Margin="15,15,15,10" 
-                BorderThickness="1" CornerRadius="3" BorderBrush="#85DFFF"
-                Background="#2B2B2B"
-                IsTabStop="False">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                    <avalonia:Icon Value="fas fa-key" FontSize="20" Margin="0,0,10,0" Foreground="#85DFFF"/>
-                    <TextBlock Classes="h2" Text="Vault Entries" VerticalAlignment="Center"/>
+    <Grid ColumnDefinitions="272,20,*" Margin="16">
+        <Border Background="#191F28" BorderBrush="{StaticResource VaultBorder}" BorderThickness="1" CornerRadius="8">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <StackPanel Margin="16,18,16,12" Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="KEYS" Classes="sectionLabel" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Background="#27313E" CornerRadius="4" Padding="7,2">
+                            <TextBlock Text="{Binding Entries.Count}" Foreground="#AEBED0" FontSize="11" />
+                        </Border>
+                    </Grid>
+                    <Grid>
+                        <TextBox Classes="vaultInput" Text="{Binding KeyFilter, Mode=TwoWay}"
+                                 Watermark="Search keys" Padding="34,9,10,9" IsEnabled="{Binding CanNavigate}" />
+                        <icons:Icon Value="fas fa-search" FontSize="12" Foreground="#70859B" Margin="12,0,0,0"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
+                    </Grid>
                 </StackPanel>
-                <TextBlock TextWrapping="Wrap" Foreground="#B0B0B0" FontSize="13"
-                           Text="Store and manage sensitive data securely. Keys and values are encrypted and protected."/>
-            </StackPanel>
-        </Border>
-
-        <!-- Key Search -->
-        <Border Grid.Row="1"
-                Margin="20,0,20,10"
-                Background="#1E1E1E"
-                BorderBrush="#4E4E4E"
-                BorderThickness="1"
-                CornerRadius="3">
-            <Grid>
-                <TextBox Text="{Binding KeyFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         Watermark="Search by key..."
-                         Background="Transparent"
-                         BorderThickness="0"
-                         Padding="34,7,8,7" />
-                <avalonia:Icon Value="fas fa-search"
-                               FontSize="14"
-                               Foreground="#888888"
-                               Margin="11,0,0,0"
-                               HorizontalAlignment="Left"
-                               VerticalAlignment="Center"
-                               IsHitTestVisible="False" />
+                <ListBox x:Name="EntriesList" Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0,0,0,6"
+                         ItemContainerTheme="{StaticResource VaultListItem}"
+                         ItemsSource="{Binding FilteredEntries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                         IsEnabled="{Binding CanNavigate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VaultEntry">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" Foreground="#DDE6F0"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                <TextBlock Text="{Binding ExpiryDisplay}" Classes="expiry" Classes.expired="{Binding IsExpired}"
+                                           IsVisible="{Binding HasExpiry}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Border Grid.Row="2" BorderBrush="#2A3441" BorderThickness="0,1,0,0" Padding="12">
+                    <Button Classes="vaultButton" Click="AddEntry" IsEnabled="{Binding CanNavigate}" HorizontalAlignment="Stretch">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:Icon Value="fas fa-plus" Foreground="#93BEDF" FontSize="11" />
+                            <TextBlock Text="Add new entry" />
+                        </StackPanel>
+                    </Button>
+                </Border>
             </Grid>
         </Border>
-
-        <!-- Vault Entries List -->
-        <ScrollViewer x:Name="VaultEntriesScrollViewer"
-                      Grid.Row="2" Margin="10,0,10,10" 
-                      IsTabStop="False"
-                      TabIndex="0">
-            <ItemsRepeater x:Name="VaultEntriesRepeater"
-                           ItemsSource="{Binding FilteredEntries}">
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="viewModels:VaultEntry">
-                        <Border Margin="10,5,10,5" Padding="15"
-                                Classes="vaultEntry"
-                                Classes.expired="{Binding IsExpired}"
-                                BorderThickness="1" CornerRadius="3"
-                                IsTabStop="False">
-                            <Grid KeyboardNavigation.TabNavigation="Local"
-                                  RowDefinitions="Auto,Auto">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="80"></ColumnDefinition>
-                                    <ColumnDefinition Width="*" MinWidth="200"></ColumnDefinition>
-                                    <ColumnDefinition Width="15"></ColumnDefinition>
-                                    <ColumnDefinition Width="Auto" MinWidth="80"></ColumnDefinition>
-                                    <ColumnDefinition Width="*" MinWidth="200"></ColumnDefinition>
-                                    <ColumnDefinition Width="Auto"></ColumnDefinition>
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.RowSpan="2"
-                                        Grid.ColumnSpan="6"
-                                        Margin="-7"
-                                        Classes="newEntryGlow"
-                                        Background="Transparent"
-                                        BorderBrush="#B8EEFF"
-                                        BorderThickness="2"
-                                        CornerRadius="5"
-                                        BoxShadow="0 0 18 2 #8085DFFF"
-                                        Opacity="0"
-                                        IsHitTestVisible="False" />
-                                
-                                <!-- Key Label and Input -->
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" IsTabStop="False">
-                                    <avalonia:Icon Value="fas fa-tag" FontSize="14" Margin="0,0,8,0" Foreground="#85DFFF"/>
-                                    <TextBlock Text="Key" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                </StackPanel>
-                                <TextBox Grid.Column="1"
-                                         Classes="vaultKeyInput"
-                                         Text="{Binding Name, Mode=TwoWay}" 
-                                         Watermark="Enter key name"
-                                         Background="#1e1e1e"
-                                         VerticalAlignment="Center"
-                                         TabIndex="0"/>
-                                
-                                <!-- Spacer -->
-                                
-                                <!-- Value Label and Input -->
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" IsTabStop="False">
-                                    <avalonia:Icon Value="fas fa-lock" FontSize="14" Margin="0,0,8,0" Foreground="#85DFFF"/>
-                                    <TextBlock Text="Value" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                </StackPanel>
-                                <TextBox Grid.Column="4" 
-                                         Classes="vaultSecretInput"
-                                         PasswordChar="●" 
-                                         Text="{Binding Secret, Mode=TwoWay}" 
-                                         Watermark="Enter secret value"
-                                         Background="#1e1e1e"
-                                         VerticalAlignment="Center"
-                                         TabIndex="1"/>
-                                
-                                <!-- Delete Button -->
-                                <Button Grid.Column="5" 
-                                        avalonia:Attached.Icon="fas fa-trash" 
-                                        Margin="15,0,0,0"
-                                        Height="32" 
-                                        Width="32"
-                                        Padding="0"
-                                        FontSize="14"
-                                        Background="#3D1F1F"
-                                        Command="{Binding ElementName=MainGrid, Path=DataContext.RemoveVaultEntryCommand}" 
-                                        CommandParameter="{Binding }" 
-                                        ToolTip.Tip="Remove entry"
-                                        IsTabStop="False">
-                                    <Button.Styles>
-                                        <Style Selector="Button:pointerover /template/ ContentPresenter">
-                                            <Setter Property="Background" Value="#7D1F1F" />
-                                        </Style>
-                                    </Button.Styles>
-                                </Button>
-
-                                <!-- Optional expiry -->
-                                <Expander Grid.Row="1" Grid.ColumnSpan="6"
-                                          Margin="0,10,0,0"
-                                          Background="#252525"
-                                          HorizontalAlignment="Stretch">
-                                    <Expander.Header>
-                                        <Grid ColumnDefinitions="Auto,Auto,*" Margin="2,3">
-                                            <avalonia:Icon Value="far fa-calendar"
-                                                           FontSize="13"
-                                                           Margin="0,0,8,0"
-                                                           Foreground="#85DFFF"
-                                                           VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1"
-                                                       Text="Expiration"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2"
-                                                       Margin="12,0,4,0"
-                                                       HorizontalAlignment="Right"
-                                                       Text="{Binding ExpiryDisplay}"
-                                                       Classes="expiryStatus"
-                                                       Classes.expired="{Binding IsExpired}"
-                                                       FontSize="12"
-                                                       VerticalAlignment="Center" />
-                                        </Grid>
-                                    </Expander.Header>
-
-                                     <Grid RowDefinitions="Auto,Auto"
-                                              ColumnDefinitions="Auto,Auto,*">
-                                            <TextBlock Text="Specific expiry date"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold" />
-                                            <TextBlock Grid.Column="1"
-                                                       Margin="12,0,0,0"
-                                                       Text="Validity period"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold" />
-
-                                            <DatePicker Grid.Row="1"
-                                                        Margin="0,5,0,0"
-                                                        SelectedDate="{Binding ExpiresAt, Mode=TwoWay}"
-                                                        HorizontalAlignment="Left" />
-                                            <Grid Grid.Row="1" Grid.Column="1"
-                                                  Margin="12,5,0,0"
-                                                  ColumnDefinitions="*,Auto">
-                                                <NumericUpDown Value="{Binding ValidForDays, Mode=TwoWay}"
-                                                               Minimum="0"
-                                                               Increment="1"
-                                                               FormatString="0"
-                                                               Watermark="Days"
-                                                               ShowButtonSpinner="False"
-                                                               HorizontalAlignment="Stretch" />
-                                                <TextBlock Grid.Column="1"
-                                                           Margin="8,0,0,0"
-                                                           Text="days"
-                                                           Foreground="#B0B0B0"
-                                                           VerticalAlignment="Center" />
+        <Border Grid.Column="2" Background="#1C232D" BorderBrush="{StaticResource VaultBorder}" BorderThickness="1" CornerRadius="8">
+            <Grid RowDefinitions="*,Auto,Auto">
+                <StackPanel IsVisible="{Binding !HasEditor}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                    <Border Width="54" Height="54" Background="#253344" CornerRadius="14" HorizontalAlignment="Center" Margin="0,0,0,6">
+                        <icons:Icon Value="fas fa-lock" FontSize="21" Foreground="#89AAC8" />
+                    </Border>
+                    <TextBlock Text="Your secrets, in one place" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="Select a key to view its details, or add a new entry."
+                               Foreground="{StaticResource VaultMuted}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="300" />
+                </StackPanel>
+                <Grid IsVisible="{Binding HasEditor}" RowDefinitions="Auto,*,Auto">
+                    <Border Padding="24,22,24,20" BorderBrush="#303B49" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="{Binding EditorTitle}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="Secret value and access validity" Foreground="{StaticResource VaultMuted}" FontSize="12" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#283745" CornerRadius="4" Padding="9,5" VerticalAlignment="Top"
+                                    IsVisible="{Binding !HasUnsavedChanges}">
+                                <TextBlock Text="Saved" Foreground="#9EB4C8" FontSize="11" />
+                            </Border>
+                            <Border Grid.Column="1" Background="#3B3326" CornerRadius="4" Padding="9,5" VerticalAlignment="Top"
+                                    IsVisible="{Binding HasUnsavedChanges}">
+                                <TextBlock Text="Unsaved" Foreground="#DFBE81" FontSize="11" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="24,22">
+                        <StackPanel Spacing="24" IsEnabled="{Binding CanManageEntries}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Key name" Classes="fieldLabel" />
+                                <SelectableTextBlock x:Name="SavedKey" Text="{Binding SelectedEntry.Name}"
+                                                     IsVisible="{Binding !IsNewEntry}" FontSize="16"
+                                                     FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBox x:Name="KeyInput" Classes="vaultInput" IsVisible="{Binding IsNewEntry}"
+                                         Text="{Binding Draft.Name, Mode=TwoWay}"
+                                         IsReadOnly="{Binding IsKeyReadOnly}" Watermark="e.g. GitHubApiKey" />
+                                <TextBlock Text="Key names cannot be changed after saving." Foreground="#7F91A7" FontSize="11"
+                                           IsVisible="{Binding IsNewEntry}" />
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Secret value" Classes="fieldLabel" />
+                                <TextBox x:Name="SecretInput" Classes="vaultInput" Text="{Binding Draft.Secret, Mode=TwoWay}"
+                                         PasswordChar="●" Watermark="Enter secret value" />
+                            </StackPanel>
+                            <Border BorderBrush="#303B49" BorderThickness="0,1,0,0" Padding="0,22,0,0">
+                                <StackPanel Spacing="16">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="EXPIRATION" Classes="sectionLabel" />
+                                        <TextBlock Grid.Column="1" Text="Optional" Foreground="#7F91A7" FontSize="11" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,136">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="Expiry date" Classes="fieldLabel" />
+                                            <DatePicker Classes="vaultDate" SelectedDate="{Binding Draft.ExpiresAt, Mode=TwoWay}"
+                                                        DayFormat="dd" MonthFormat="MMM" YearFormat="yyyy" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="8">
+                                            <TextBlock Text="Valid for" Classes="fieldLabel" />
+                                            <Grid>
+                                                <NumericUpDown Classes="vaultNumber" Value="{Binding Draft.ValidForDays, Mode=TwoWay}"
+                                                               Minimum="0" Increment="1" FormatString="0" Watermark="—" ShowButtonSpinner="False" />
+                                                <TextBlock Text="days" Foreground="#7F91A7" FontSize="12" Margin="0,0,12,0"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False" />
                                             </Grid>
-                                            <Button Grid.Row="1" Grid.Column="2"
-                                                    Margin="12,5,0,0"
-                                                    Content="Clear expiration"
-                                                    Padding="10,5"
-                                                    IsEnabled="{Binding HasExpiry}"
-                                                    Command="{Binding ElementName=MainGrid, Path=DataContext.ClearExpiryCommand}"
-                                                    CommandParameter="{Binding}" />
-                                        </Grid>
-                                </Expander>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-                <ItemsRepeater.Styles>
-                    <Style Selector="ItemsPresenter">
-                        <Setter Property="(KeyboardNavigation.TabNavigation)" Value="Continue" />
-                    </Style>
-                </ItemsRepeater.Styles>
-            </ItemsRepeater>
-        </ScrollViewer>
-        
-        <!-- Bottom Action Bar -->
-        <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="#4E4E4E" 
-                Background="#252525" Padding="15"
-                IsTabStop="False">
-            <Grid KeyboardNavigation.TabNavigation="Local">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                
-                <Button Grid.Column="0" 
-                        Command="{Binding AddNewVaultEntry}" 
-                        HorizontalAlignment="Left"
-                        Padding="15,8"
-                        Background="#1a5c3a"
-                        Classes="primary"
-                        TabIndex="1000">
-                    <Button.Styles>
-                        <Style Selector="Button:pointerover /template/ ContentPresenter">
-                            <Setter Property="Background" Value="#1a7c4a" />
-                        </Style>
-                    </Button.Styles>
-                    <StackPanel Orientation="Horizontal">
-                        <avalonia:Icon Value="fa fa-plus" FontSize="16" Margin="0,0,8,0"/>
-                        <TextBlock Text="Add New Entry" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </Button>
-
-                <Button Grid.Column="1" 
-                        Click="CloseVaultDialog" 
-                        HorizontalAlignment="Right"
-                        Padding="20,8"
-                        MinWidth="100"
-                        TabIndex="1001" HorizontalContentAlignment="Center">
-                    <TextBlock Text="Close"/>
-                </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="Leave empty for no expiration." Foreground="#7F91A7" FontSize="11" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Classes="vaultButton vaultQuiet" Content="Clear date" Click="ClearExpiry"
+                                                IsEnabled="{Binding Draft.HasExpiry}" MinHeight="28" Padding="8,4" Margin="0,-4,-8,-4" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Save or cancel your changes to select another key." Foreground="#B7A17D" FontSize="11"
+                                       TextWrapping="Wrap" IsVisible="{Binding HasUnsavedChanges}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Row="2" BorderBrush="#303B49" BorderThickness="0,1,0,0" Padding="16,16,24,16">
+                        <Grid ColumnDefinitions="*,Auto,10,Auto">
+                            <Button Classes="vaultButton vaultQuiet vaultDanger" Click="DeleteEntry" IsEnabled="{Binding CanDelete}"
+                                    HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <icons:Icon Value="far fa-trash-alt" FontSize="12" />
+                                    <TextBlock Text="Delete entry" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Classes="vaultButton" Content="Cancel" Click="CancelEditing"
+                                    IsEnabled="{Binding HasUnsavedChanges}" MinWidth="76" />
+                            <Button Grid.Column="3" Classes="vaultButton vaultPrimary" Content="Save changes" Click="SaveEntry"
+                                    IsEnabled="{Binding CanSave}" MinWidth="110" />
+                        </Grid>
+                    </Border>
+                </Grid>
+                <TextBlock Grid.Row="1" Text="{Binding ErrorMessage}" Foreground="#E99B96" FontSize="12"
+                           TextWrapping="Wrap" Margin="24,12,24,16"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Foreground="#83B7A2" FontSize="12"
+                           TextWrapping="Wrap" Margin="24,12,24,16"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
             </Grid>
         </Border>
     </Grid>
